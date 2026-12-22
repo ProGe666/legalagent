@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dokumente builddate="20260506155300" doknr="BJNR097500993">
+  <norm builddate="20260506155300" doknr="BJNR097500993">
+    <metadaten>
+      <jurabk>SolZG 1995</jurabk>
+      <ausfertigung-datum manuell="ja">1993-06-23</ausfertigung-datum>
+      <standangabe checked="ja">
+        <standtyp>Stand</standtyp>
+        <standkommentar>Zuletzt geändert durch Art. 3 G v. 06.05.2026 I Nr. 102</standkommentar>
+      </standangabe>
+    </metadaten>
+  </norm>
+  <norm builddate="20260506155300" doknr="BJNR097500993BJNE000405123">
+    <metadaten>
+      <jurabk>SolZG 1995</jurabk>
+      <enbez>§ 4</enbez>
+      <titel format="XML">Zuschlagsatz</titel>
+    </metadaten>
+    <textdaten>
+      <text format="XML">
+        <Content>
+          <P>Der Solidaritätszuschlag beträgt 5,5 Prozent der Bemessungsgrundlage. Er beträgt nicht mehr als 11,9 Prozent des Unterschiedsbetrages zwischen der Bemessungsgrundlage und der Freigrenze.</P>
+        </Content>
+      </text>
+    </textdaten>
+  </norm>
+</dokumente>

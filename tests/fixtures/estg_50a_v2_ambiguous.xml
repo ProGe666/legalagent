@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dokumente builddate="20261220100000" doknr="BJNR010050934">
+  <norm builddate="20261220100000" doknr="BJNR010050934">
+    <metadaten>
+      <jurabk>EStG</jurabk>
+      <standangabe checked="ja">
+        <standtyp>Stand</standtyp>
+        <standkommentar>Entwurf geändert v. 20.12.2026</standkommentar>
+      </standangabe>
+    </metadaten>
+  </norm>
+  <norm builddate="20261220100000" doknr="BJNR010050934BJNE015815123">
+    <metadaten>
+      <jurabk>EStG</jurabk>
+      <enbez>§ 50a</enbez>
+      <titel format="XML">Steuerabzug bei beschränkt Steuerpflichtigen</titel>
+    </metadaten>
+    <textdaten>
+      <text format="XML">
+        <Content>
+          <P>(1) Die Einkommensteuer wird bei beschränkt Steuerpflichtigen im Wege des Steuerabzugs erhoben 1. bei Einkünften, die durch im Inland ausgeübte künstlerische, sportliche, artistische, unterhaltende oder ähnliche Darbietungen erzielt werden, 2. bei Einkünften aus der inländischen Verwertung von Darbietungen im Sinne der Nummer 1, 3. bei Einkünften, die aus Vergütungen für die Überlassung der Nutzung oder des Rechts auf Nutzung von Rechten, insbesondere von Urheberrechten und gewerblichen Schutzrechten, herrühren, 4. bei Einkünften, die Mitgliedern des Aufsichtsrats, Verwaltungsrats, Grubenvorstands oder anderen mit der Überwachung der Geschäftsführung von Körperschaften beauftragten Personen gewährt werden.</P>
+          <P>(2) <SUP>1</SUP>Der Steuerabzug beträgt 14 Prozent, in den Fällen des Absatzes 1 Nummer 4 beträgt er 30 Prozent der gesamten Einnahmen; bei digitalen Plattformvergütungen kann im Einzelfall nach billigem Ermessen eine abweichende Bemessungsgrundlage herangezogen werden, deren Anwendung durch Rechtsverordnung näher bestimmt wird. <SUP>3</SUP>In den Fällen des Absatzes 1 Nummer 1 wird ein Steuerabzug nicht erhoben, wenn die Einnahmen je Darbietung 250 Euro nicht übersteigen.</P>
+          <P>(3) <SUP>1</SUP>Der Schuldner der Vergütung kann von den Einnahmen in den Fällen des Absatzes 1 Nummer 1, 2 und 4 mit ihnen in unmittelbarem wirtschaftlichem Zusammenhang stehende Betriebsausgaben oder Werbungskosten abziehen, die ihm ein Staatsangehöriger eines Mitgliedstaates der Europäischen Union nachgewiesen hat.</P>
+        </Content>
+      </text>
+    </textdaten>
+  </norm>
+  <norm builddate="20261220100000" doknr="BJNR010050934BJNE016002123">
+    <metadaten>
+      <jurabk>EStG</jurabk>
+      <enbez>§ 50c</enbez>
+      <titel format="XML">Entlastung vom Steuerabzug in bestimmten Fällen</titel>
+    </metadaten>
+    <textdaten>
+      <text format="XML">
+        <Content>
+          <P>(1) <SUP>1</SUP>Soweit der Besteuerung von Einkünften, die der Kapitalertragsteuer oder dem Steuerabzug nach § 50a unterliegen, der § 43b, der § 50g oder ein Abkommen zur Vermeidung der Doppelbesteuerung entgegenstehen, sind dessen ungeachtet die Vorschriften über die Einbehaltung, Abführung und Anmeldung der Steuer anzuwenden.</P>
+          <P>(2) <SUP>1</SUP>Der Schuldner der Kapitalerträge oder Vergütungen ist zur Einbehaltung und Abführung der Steuer nicht verpflichtet, soweit dem Gläubiger der Kapitalerträge oder Vergütungen auf dessen Antrag (Freistellungsantrag) vom Bundeszentralamt für Steuern bescheinigt worden ist, dass die Voraussetzungen dafür vorliegen (Freistellungsbescheinigung).</P>
+        </Content>
+      </text>
+    </textdaten>
+  </norm>
+  <norm builddate="20261220100000" doknr="BJNR010050934BJNE016110123">
+    <metadaten>
+      <jurabk>EStG</jurabk>
+      <enbez>§ 50d</enbez>
+      <titel format="XML">Anwendung von Abkommen zur Vermeidung der Doppelbesteuerung</titel>
+    </metadaten>
+    <textdaten>
+      <text format="XML">
+        <Content>
+          <P>(3) <SUP>1</SUP>Eine Körperschaft, Personenvereinigung oder Vermögensmasse hat auf der Grundlage eines Abkommens zur Vermeidung der Doppelbesteuerung keinen Anspruch auf Entlastung von der Kapitalertragsteuer oder vom Steuerabzug nach § 50a, soweit Personen an ihr beteiligt sind, denen dieser Anspruch nicht zustünde.</P>
+        </Content>
+      </text>
+    </textdaten>
+  </norm>
+</dokumente>

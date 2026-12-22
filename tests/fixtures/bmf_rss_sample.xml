@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Bundesministerium der Finanzen - Aktuelles</title>
+    <link>https://www.bundesfinanzministerium.de/</link>
+    <description>Aktuelle Mitteilungen und BMF-Schreiben</description>
+    <item>
+      <title>BMF-Schreiben zur Anwendung des § 50a EStG bei Software-Überlassungen und Quellensteuer</title>
+      <link>https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/50a-software.html</link>
+      <guid>bmf-2026-50a-01</guid>
+      <pubDate>Tue, 15 Dec 2026 09:00:00 +0100</pubDate>
+      <description>Klarstellung zum Steuerabzug nach § 50a Absatz 1 Nummer 3 EStG sowie zur Freistellungsbescheinigung nach § 50c EStG im DBA-Kontext.</description>
+    </item>
+    <item>
+      <title>Monatsbericht des BMF Dezember 2026 zur Haushaltslage</title>
+      <link>https://www.bundesfinanzministerium.de/Content/DE/Monatsberichte/2026-12.html</link>
+      <guid>bmf-2026-budget-99</guid>
+      <pubDate>Mon, 14 Dec 2026 12:00:00 +0100</pubDate>
+      <description>Entwicklung der Steuereinnahmen des Bundes und der Länder ohne Bezug zum Abzugsverfahren.</description>
+    </item>
+    <item>
+      <title>Aktualisierung des elektronischen Verfahrens für Abzugsteuer und DBA-Entlastung</title>
+      <link>https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/dba-entlastung.html</link>
+      <guid>bmf-2026-dba-02</guid>
+      <pubDate>Thu, 10 Dec 2026 10:30:00 +0100</pubDate>
+      <description>Hinweise zum Antragsverfahren beim BZSt für Quellensteuer-Erstattungen.</description>
+    </item>
+  </channel>
+</rss>

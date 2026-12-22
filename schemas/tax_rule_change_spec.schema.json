@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tax-legal-change-agent.local/schemas/tax_rule_change_spec/1.0.0",
+  "title": "TaxRuleChangeSpec",
+  "$defs": {
+    "AmbiguityAssessment": {
+      "additionalProperties": false,
+      "description": "Explicit ambiguity gate preventing automated dispatch when legal interpretation is needed.",
+      "properties": {
+        "requires_legal_interpretation": {
+          "default": false,
+          "description": "True when statutory wording is ambiguous, conditional, or unquantifiable without counsel.",
+          "title": "Requires Legal Interpretation",
+          "type": "boolean"
+        },
+        "ambiguity_flags": {
+          "description": "Machine-readable flags describing detected ambiguities.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Ambiguity Flags",
+          "type": "array"
+        },
+        "blocking_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Human-readable explanation if automated progression is halted.",
+          "title": "Blocking Reason"
+        }
+      },
+      "title": "AmbiguityAssessment",
+      "type": "object"
+    },
+    "AuthorityTier": {
+      "description": "Legal authority hierarchy governing whether a source may drive config updates.",
+      "enum": [
+        "TIER_1_STATUTE",
+        "TIER_2_ADMIN_GUIDANCE",
+        "TIER_3_EARLY_WARNING"
+      ],
+      "title": "AuthorityTier",
+      "type": "string"
+    },
+    "ChangeAction": {
+      "description": "Quantifiable configuration mutation action for downstream Config-Update Agents.",
+      "enum": [
+        "UPDATE_RATE",
+        "UPDATE_THRESHOLD",
+        "UPDATE_EXEMPTION_RULE",
+        "NO_CONFIG_CHANGE",
+        "HOLD_FOR_LEGAL_REVIEW"
+      ],
+      "title": "ChangeAction",
+      "type": "string"
+    },
+    "GoldenTestDelta": {
+      "additionalProperties": false,
+      "description": "Old-vs-new German § 50a withholding tax simulation result for a golden regression case.",
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "gross_amount_eur": {
+          "title": "Gross Amount Eur",
+          "type": "string"
+        },
+        "old_wht_eur": {
+          "title": "Old Wht Eur",
+          "type": "string"
+        },
+        "old_solz_eur": {
+          "title": "Old Solz Eur",
+          "type": "string"
+        },
+        "old_total_tax_eur": {
+          "title": "Old Total Tax Eur",
+          "type": "string"
+        },
+        "new_wht_eur": {
+          "title": "New Wht Eur",
+          "type": "string"
+        },
+        "new_solz_eur": {
+          "title": "New Solz Eur",
+          "type": "string"
+        },
+        "new_total_tax_eur": {
+          "title": "New Total Tax Eur",
+          "type": "string"
+        },
+        "delta_total_tax_eur": {
+          "title": "Delta Total Tax Eur",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "description",
+        "gross_amount_eur",
+        "old_wht_eur",
+        "old_solz_eur",
+        "old_total_tax_eur",
+        "new_wht_eur",
+        "new_solz_eur",
+        "new_total_tax_eur",
+        "delta_total_tax_eur"
+      ],
+      "title": "GoldenTestDelta",
+      "type": "object"
+    },
+    "LegalCitation": {
+      "additionalProperties": false,
+      "description": "Traceable primary-source citation with verbatim German quote and SHA-256 provenance.",
+      "properties": {
+        "law_code": {
+          "description": "Statute or guidance identifier, e.g. 'EStG', 'SolZG 1995', 'BMF-Schreiben'.",
+          "minLength": 1,
+          "title": "Law Code",
+          "type": "string"
+        },
+        "section": {
+          "description": "Pinpoint statutory section, e.g. '§ 50a Abs. 2 Satz 1'.",
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "source_url": {
+          "description": "Official primary source URL.",
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "snapshot_sha256": {
+          "description": "SHA-256 hex digest of the archived immutable raw official snapshot.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Snapshot Sha256",
+          "type": "string"
+        },
+        "authority_tier": {
+          "$ref": "#/$defs/AuthorityTier"
+        },
+        "verbatim_quote_de": {
+          "description": "Exact German legal excerpt verified against the archived raw snapshot.",
+          "minLength": 5,
+          "title": "Verbatim Quote De",
+          "type": "string"
+        },
+        "published_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Official publication or amendment stand date (ISO 8601).",
+          "title": "Published Date"
+        }
+      },
+      "required": [
+        "law_code",
+        "section",
+        "source_url",
+        "snapshot_sha256",
+        "authority_tier",
+        "verbatim_quote_de"
+      ],
+      "title": "LegalCitation",
+      "type": "object"
+    },
+    "ParameterChangeItem": {
+      "additionalProperties": false,
+      "description": "Single atomic, quantifiable tax rule parameter change.",
+      "properties": {
+        "parameter_key": {
+          "description": "Canonical dot-delimited config key consumed by downstream tax engine.",
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+          "title": "Parameter Key",
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/TaxCategory50a"
+        },
+        "action": {
+          "$ref": "#/$defs/ChangeAction"
+        },
+        "old_rates": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateParameters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "new_rates": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateParameters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "old_threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdParameters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "new_threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThresholdParameters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effective_from": {
+          "description": "ISO 8601 effective start date.",
+          "format": "date",
+          "title": "Effective From",
+          "type": "string"
+        },
+        "effective_until": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional ISO 8601 effective end date.",
+          "title": "Effective Until"
+        },
+        "citation": {
+          "$ref": "#/$defs/LegalCitation"
+        },
+        "rationale_en": {
+          "description": "Concise English technical summary of the statutory change.",
+          "minLength": 5,
+          "title": "Rationale En",
+          "type": "string"
+        }
+      },
+      "required": [
+        "parameter_key",
+        "category",
+        "action",
+        "effective_from",
+        "citation",
+        "rationale_en"
+      ],
+      "title": "ParameterChangeItem",
+      "type": "object"
+    },
+    "RateParameters": {
+      "additionalProperties": false,
+      "description": "Exact Decimal representation of German WHT + Solidarity Surcharge rates.",
+      "properties": {
+        "base_wht_rate": {
+          "description": "Base withholding tax rate as decimal fraction (e.g. 0.15 for 15%).",
+          "title": "Base Wht Rate",
+          "type": "string"
+        },
+        "solidarity_surcharge_rate": {
+          "description": "Solidarity surcharge rate applied to base WHT (e.g. 0.055 for 5.5%).",
+          "title": "Solidarity Surcharge Rate",
+          "type": "string"
+        },
+        "effective_combined_rate": {
+          "description": "Combined effective withholding rate = base_wht_rate * (1 + solidarity_surcharge_rate).",
+          "title": "Effective Combined Rate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "base_wht_rate",
+        "solidarity_surcharge_rate",
+        "effective_combined_rate"
+      ],
+      "title": "RateParameters",
+      "type": "object"
+    },
+    "TaxCategory50a": {
+      "description": "German EStG § 50a / § 50c / SolZG parameter categories.",
+      "enum": [
+        "DE_ESTG_50A_ABS1_NR1_PERFORMANCE",
+        "DE_ESTG_50A_ABS1_NR2_EXPLOITATION",
+        "DE_ESTG_50A_ABS1_NR3_ROYALTIES",
+        "DE_ESTG_50A_ABS1_NR4_SUPERVISORY_BOARD",
+        "DE_ESTG_50A_ABS2_S3_EXEMPTION_THRESHOLD",
+        "DE_ESTG_50C_EXEMPTION_DTA",
+        "DE_SOLZG_4_SOLIDARITY_SURCHARGE"
+      ],
+      "title": "TaxCategory50a",
+      "type": "string"
+    },
+    "ThresholdParameters": {
+      "additionalProperties": false,
+      "description": "Exact Decimal representation of statutory monetary thresholds (e.g., § 50a Abs. 2 Satz 3 €250).",
+      "properties": {
+        "threshold_amount": {
+          "description": "Monetary threshold amount in specified currency.",
+          "title": "Threshold Amount",
+          "type": "string"
+        },
+        "currency": {
+          "default": "EUR",
+          "description": "ISO 4217 currency code.",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "per_unit": {
+          "description": "Threshold applicability unit, e.g. 'per_performance' or 'per_calendar_year'.",
+          "minLength": 1,
+          "title": "Per Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "threshold_amount",
+        "per_unit"
+      ],
+      "title": "ThresholdParameters",
+      "type": "object"
+    },
+    "VerificationSummary": {
+      "additionalProperties": false,
+      "description": "Deterministic Layer 3 guardrail verification outcome.",
+      "properties": {
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "verbatim_citations_verified": {
+          "title": "Verbatim Citations Verified",
+          "type": "boolean"
+        },
+        "math_checks_passed": {
+          "title": "Math Checks Passed",
+          "type": "boolean"
+        },
+        "authority_tier_eligible": {
+          "title": "Authority Tier Eligible",
+          "type": "boolean"
+        },
+        "ambiguity_gate_passed": {
+          "title": "Ambiguity Gate Passed",
+          "type": "boolean"
+        },
+        "errors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "passed",
+        "verbatim_citations_verified",
+        "math_checks_passed",
+        "authority_tier_eligible",
+        "ambiguity_gate_passed"
+      ],
+      "title": "VerificationSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Strict, A2A-transmissible specification for quantifiable tax configuration updates.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "spec_id": {
+      "description": "Unique identifier for this tax rule change specification.",
+      "minLength": 4,
+      "title": "Spec Id",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "description": "Deterministic SHA-256 idempotency key for downstream Config-Update Agent deduplication.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "jurisdiction": {
+      "default": "DE",
+      "description": "ISO 3166-1 alpha-2 jurisdiction code.",
+      "pattern": "^[A-Z]{2}$",
+      "title": "Jurisdiction",
+      "type": "string"
+    },
+    "tax_domain": {
+      "const": "WITHHOLDING_TAX",
+      "default": "WITHHOLDING_TAX",
+      "title": "Tax Domain",
+      "type": "string"
+    },
+    "statutory_regime": {
+      "default": "EStG § 50a / § 50c / § 50d / SolZG",
+      "description": "Applicable statutory tax regime.",
+      "title": "Statutory Regime",
+      "type": "string"
+    },
+    "authority_tier": {
+      "$ref": "#/$defs/AuthorityTier"
+    },
+    "detected_at": {
+      "description": "UTC timestamp when the legal change was detected.",
+      "format": "date-time",
+      "title": "Detected At",
+      "type": "string"
+    },
+    "source_snapshot_sha256": {
+      "description": "SHA-256 hex digest of the new official snapshot.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Snapshot Sha256",
+      "type": "string"
+    },
+    "previous_snapshot_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "SHA-256 hex digest of the baseline snapshot compared against.",
+      "title": "Previous Snapshot Sha256"
+    },
+    "changes": {
+      "description": "List of atomic parameter changes derived from the legal diff.",
+      "items": {
+        "$ref": "#/$defs/ParameterChangeItem"
+      },
+      "minItems": 1,
+      "title": "Changes",
+      "type": "array"
+    },
+    "ambiguity": {
+      "$ref": "#/$defs/AmbiguityAssessment"
+    },
+    "verification": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VerificationSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "golden_test_deltas": {
+      "items": {
+        "$ref": "#/$defs/GoldenTestDelta"
+      },
+      "title": "Golden Test Deltas",
+      "type": "array"
+    },
+    "human_approval_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Human Approval Id"
+    },
+    "approved_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approved By"
+    },
+    "approved_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approved At"
+    }
+  },
+  "required": [
+    "spec_id",
+    "idempotency_key",
+    "authority_tier",
+    "source_snapshot_sha256",
+    "changes"
+  ],
+  "type": "object"
+}
