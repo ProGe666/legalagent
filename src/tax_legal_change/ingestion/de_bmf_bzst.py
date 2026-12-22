@@ -13,9 +13,11 @@ from urllib.parse import urljoin
 import httpx
 
 from tax_legal_change.ingestion.base import (
+    ConditionalFetchResult,
     JurisdictionSourceAdapter,
     ParsedSection,
     RawSnapshot,
+    conditional_http_fetch,
 )
 from tax_legal_change.models import AuthorityTier
 
@@ -93,20 +95,35 @@ class DeBmfRssAdapter(JurisdictionSourceAdapter):
             self.source_url = source_url
         self.keywords = tuple(keywords)
 
-    def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
+    def fetch_conditional(
+        self,
+        *,
+        etag: Optional[str] = None,
+        last_modified: Optional[str] = None,
+        timeout_seconds: float = 20.0,
+        use_head_precheck: bool = True,
+        client: Optional[httpx.Client] = None,
+    ) -> ConditionalFetchResult:
         headers = {"User-Agent": "tax-legal-change-agent/0.1 (+https://www.bundesfinanzministerium.de)"}
-        with httpx.Client(follow_redirects=True, timeout=timeout_seconds) as client:
-            resp = client.get(self.source_url, headers=headers)
-            resp.raise_for_status()
-            return RawSnapshot.from_bytes(
-                source_id=self.source_id,
-                jurisdiction=self.jurisdiction,
-                law_code=self.law_code,
-                source_url=str(resp.url),
-                authority_tier=self.authority_tier,
-                content_type=resp.headers.get("content-type", "application/rss+xml"),
-                raw_bytes=resp.content,
-            )
+        return conditional_http_fetch(
+            source_id=self.source_id,
+            jurisdiction=self.jurisdiction,
+            law_code=self.law_code,
+            source_url=self.source_url,
+            authority_tier=self.authority_tier,
+            default_content_type="application/rss+xml",
+            base_headers=headers,
+            etag=etag,
+            last_modified=last_modified,
+            timeout_seconds=timeout_seconds,
+            use_head_precheck=use_head_precheck,
+            client=client,
+        )
+
+    def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
+        result = self.fetch_conditional(timeout_seconds=timeout_seconds, use_head_precheck=False)
+        assert result.snapshot is not None
+        return result.snapshot
 
     def parse_snapshot(self, snapshot: RawSnapshot) -> list[ParsedSection]:
         root = ET.fromstring(snapshot.raw_bytes)
@@ -196,20 +213,35 @@ class DeBzstHtmlAdapter(JurisdictionSourceAdapter):
             self.source_url = source_url
         self.keywords = tuple(keywords)
 
-    def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
+    def fetch_conditional(
+        self,
+        *,
+        etag: Optional[str] = None,
+        last_modified: Optional[str] = None,
+        timeout_seconds: float = 20.0,
+        use_head_precheck: bool = True,
+        client: Optional[httpx.Client] = None,
+    ) -> ConditionalFetchResult:
         headers = {"User-Agent": "tax-legal-change-agent/0.1 (+https://www.bzst.de)"}
-        with httpx.Client(follow_redirects=True, timeout=timeout_seconds) as client:
-            resp = client.get(self.source_url, headers=headers)
-            resp.raise_for_status()
-            return RawSnapshot.from_bytes(
-                source_id=self.source_id,
-                jurisdiction=self.jurisdiction,
-                law_code=self.law_code,
-                source_url=str(resp.url),
-                authority_tier=self.authority_tier,
-                content_type=resp.headers.get("content-type", "text/html"),
-                raw_bytes=resp.content,
-            )
+        return conditional_http_fetch(
+            source_id=self.source_id,
+            jurisdiction=self.jurisdiction,
+            law_code=self.law_code,
+            source_url=self.source_url,
+            authority_tier=self.authority_tier,
+            default_content_type="text/html",
+            base_headers=headers,
+            etag=etag,
+            last_modified=last_modified,
+            timeout_seconds=timeout_seconds,
+            use_head_precheck=use_head_precheck,
+            client=client,
+        )
+
+    def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
+        result = self.fetch_conditional(timeout_seconds=timeout_seconds, use_head_precheck=False)
+        assert result.snapshot is not None
+        return result.snapshot
 
     def parse_snapshot(self, snapshot: RawSnapshot) -> list[ParsedSection]:
         html_text = snapshot.raw_bytes.decode("utf-8", errors="replace")

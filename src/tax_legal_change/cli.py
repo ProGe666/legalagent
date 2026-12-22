@@ -23,6 +23,8 @@ from tax_legal_change.handoff.schema_export import (
 )
 from tax_legal_change.ingestion.archive import SnapshotArchive
 from tax_legal_change.ingestion.de_estg_xml import DeEstgXmlAdapter, DeSolzgXmlAdapter
+from tax_legal_change.monitoring.poller import IncrementalMonitorPoller
+from tax_legal_change.monitoring.webhook_receiver import create_webhook_receiver_app
 from tax_legal_change.pipeline import TaxLegalChangePipeline
 
 app = typer.Typer(
@@ -269,6 +271,96 @@ def cmd_serve_mock_agent(
     typer.echo(f"Starting Mock A2A Config-Update Agent at {base_url}")
     typer.echo(f"AgentCard discovery URL: {base_url}/.well-known/agent-card.json")
     fastapi_app = create_mock_config_agent_app(public_base_url=base_url)
+    uvicorn.run(fastapi_app, host=host, port=port)
+
+
+@app.command("poll-once")
+def cmd_poll_once(
+    jurisdiction: str = typer.Option(
+        "DE",
+        "--jurisdiction",
+        "-j",
+        help="ISO 3166-1 alpha-2 jurisdiction code registered in JurisdictionRegistry (default: DE).",
+    ),
+    state_dir: Path = typer.Option(
+        Path("state"),
+        "--state-dir",
+        help="Directory holding persistent monitor_state.json, snapshots/, and approvals/.",
+    ),
+    out_dir: Path = typer.Option(
+        Path("reports"),
+        "--out-dir",
+        help="Directory where poll_summary.json and <change_id>_review.md packets are written.",
+    ),
+    offline_fixture_dir: Optional[Path] = typer.Option(
+        None,
+        "--offline-fixture-dir",
+        help="Optional directory of offline source fixtures to poll without live network access.",
+    ),
+    alert_on_baseline: bool = typer.Option(
+        False,
+        "--alert-on-baseline",
+        help="Emit alerts/review packets even on the very first baseline initialization run.",
+    ),
+    timeout: float = typer.Option(
+        20.0,
+        "--timeout",
+        help="HTTP timeout in seconds for conditional requests.",
+    ),
+) -> None:
+    """Run one incremental conditional-HTTP / SHA-256 monitoring cycle (Pattern 1 & GitHub Actions MVP)."""
+    poller = IncrementalMonitorPoller(state_dir=state_dir, out_dir=out_dir)
+    try:
+        summary = poller.poll_once(
+            jurisdiction=jurisdiction,
+            offline_fixture_dir=offline_fixture_dir,
+            alert_on_baseline=alert_on_baseline,
+            timeout_seconds=timeout,
+        )
+    except KeyError as exc:
+        typer.secho(f"ERROR: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1)
+
+    typer.secho(f"=== Incremental Poll Summary ({summary.jurisdiction}) ===", bold=True)
+    for res in summary.source_results:
+        extra = ""
+        if res.change_id:
+            extra = f" | change_id={res.change_id} | verified={res.verification_passed}"
+        elif res.early_warning_ids:
+            extra = f" | early_warnings={res.early_warning_ids} (AWARENESS ONLY)"
+        elif res.error:
+            extra = f" | error={res.error}"
+        typer.echo(f"  - [{res.authority_tier.value}] {res.source_id}: {res.status}{extra}")
+
+    typer.echo(f"  changes_detected        : {summary.changes_detected}")
+    typer.echo(f"  change_ids              : {summary.change_ids}")
+    typer.echo(f"  early_warnings_count    : {len(summary.early_warnings)}")
+    typer.echo(f"  review_packet_paths     : {summary.review_packet_paths}")
+    typer.secho(f"  summary_json            : {Path(out_dir) / 'poll_summary.json'}", fg=typer.colors.CYAN)
+
+
+@app.command("serve-webhook")
+def cmd_serve_webhook(
+    host: str = typer.Option("127.0.0.1", "--host"),
+    port: int = typer.Option(8081, "--port"),
+    state_dir: Path = typer.Option(Path("state"), "--state-dir"),
+    out_dir: Path = typer.Option(Path("reports"), "--out-dir"),
+    webhook_secret: Optional[str] = typer.Option(
+        None,
+        "--webhook-secret",
+        envvar="WEBHOOK_SECRET",
+        help="Shared secret validated against the X-Webhook-Secret header.",
+    ),
+) -> None:
+    """Start the FastAPI changedetection.io webhook receiver (Pattern 2)."""
+    typer.echo(f"Starting changedetection.io Webhook Receiver at http://{host}:{port}")
+    typer.echo(f"  Endpoint : POST http://{host}:{port}/webhooks/changedetection")
+    typer.echo(f"  Health   : GET  http://{host}:{port}/health")
+    fastapi_app = create_webhook_receiver_app(
+        state_dir=state_dir,
+        out_dir=out_dir,
+        webhook_secret=webhook_secret,
+    )
     uvicorn.run(fastapi_app, host=host, port=port)
 
 

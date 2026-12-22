@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 from abc import ABC, abstractmethod
 from datetime import date, datetime, timezone
-from typing import Optional
+from typing import Literal, Optional
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from tax_legal_change.models import AuthorityTier
@@ -111,6 +112,119 @@ class SectionDiff(BaseModel):
     unified_diff: str = ""
 
 
+class ConditionalFetchResult(BaseModel):
+    """Outcome of an HTTP conditional poll (HEAD pre-check / If-None-Match / If-Modified-Since)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["MODIFIED", "NOT_MODIFIED"]
+    http_status: int
+    snapshot: Optional[RawSnapshot] = None
+    etag: Optional[str] = None
+    last_modified: Optional[str] = None
+
+    @property
+    def not_modified(self) -> bool:
+        return self.status == "NOT_MODIFIED"
+
+
+def conditional_http_fetch(
+    *,
+    source_id: str,
+    jurisdiction: str,
+    law_code: str,
+    source_url: str,
+    authority_tier: AuthorityTier,
+    default_content_type: str,
+    base_headers: Optional[dict[str, str]] = None,
+    etag: Optional[str] = None,
+    last_modified: Optional[str] = None,
+    timeout_seconds: float = 20.0,
+    use_head_precheck: bool = True,
+    client: Optional[httpx.Client] = None,
+) -> ConditionalFetchResult:
+    """Perform conditional HTTP fetch using HEAD pre-check and If-None-Match / If-Modified-Since.
+
+    Short-circuits gracefully on HTTP 304 Not Modified (or matching HEAD ETag/Last-Modified)
+    without downloading the response payload.
+    """
+    headers: dict[str, str] = dict(base_headers or {})
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+
+    owns_client = client is None
+    http_client = client or httpx.Client(follow_redirects=True, timeout=timeout_seconds)
+    try:
+        # Optional lightweight HEAD pre-check when we already hold cache validators
+        if use_head_precheck and (etag or last_modified):
+            try:
+                head_resp = http_client.head(source_url, headers=headers)
+                if head_resp.status_code == 304:
+                    return ConditionalFetchResult(
+                        status="NOT_MODIFIED",
+                        http_status=304,
+                        etag=head_resp.headers.get("etag") or etag,
+                        last_modified=head_resp.headers.get("last-modified") or last_modified,
+                    )
+                if head_resp.status_code == 200:
+                    resp_etag = head_resp.headers.get("etag")
+                    resp_lm = head_resp.headers.get("last-modified")
+                    if (etag and resp_etag and resp_etag == etag) or (
+                        not etag and last_modified and resp_lm and resp_lm == last_modified
+                    ):
+                        return ConditionalFetchResult(
+                            status="NOT_MODIFIED",
+                            http_status=304,
+                            etag=resp_etag or etag,
+                            last_modified=resp_lm or last_modified,
+                        )
+            except httpx.HTTPError:
+                # Some government endpoints disable or fail HEAD; fall through cleanly to GET.
+                pass
+
+        resp = http_client.get(source_url, headers=headers)
+        if resp.status_code == 304:
+            return ConditionalFetchResult(
+                status="NOT_MODIFIED",
+                http_status=304,
+                etag=resp.headers.get("etag") or etag,
+                last_modified=resp.headers.get("last-modified") or last_modified,
+            )
+
+        resp.raise_for_status()
+        resp_etag = resp.headers.get("etag") or None
+        resp_lm = resp.headers.get("last-modified") or None
+        content_type = resp.headers.get("content-type", default_content_type)
+        metadata: dict[str, str] = {}
+        if resp_etag:
+            metadata["etag"] = resp_etag
+        if resp_lm:
+            metadata["last_modified"] = resp_lm
+
+        snapshot = RawSnapshot.from_bytes(
+            source_id=source_id,
+            jurisdiction=jurisdiction,
+            law_code=law_code,
+            source_url=str(resp.url),
+            authority_tier=authority_tier,
+            content_type=content_type,
+            raw_bytes=resp.content,
+            metadata=metadata,
+        )
+        return ConditionalFetchResult(
+            status="MODIFIED",
+            http_status=resp.status_code,
+            snapshot=snapshot,
+            etag=resp_etag,
+            last_modified=resp_lm,
+        )
+    finally:
+        if owns_client:
+            http_client.close()
+
+
 class JurisdictionSourceAdapter(ABC):
     """Pluggable adapter interface for country-specific official legal sources.
 
@@ -127,6 +241,25 @@ class JurisdictionSourceAdapter(ABC):
     @abstractmethod
     def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
         """Fetch raw official source bytes live from the primary government endpoint."""
+
+    def fetch_conditional(
+        self,
+        *,
+        etag: Optional[str] = None,
+        last_modified: Optional[str] = None,
+        timeout_seconds: float = 20.0,
+        use_head_precheck: bool = True,
+        client: Optional[httpx.Client] = None,
+    ) -> ConditionalFetchResult:
+        """Fetch conditionally with ETag/Last-Modified; default falls back to fetch_live()."""
+        snapshot = self.fetch_live(timeout_seconds=timeout_seconds)
+        return ConditionalFetchResult(
+            status="MODIFIED",
+            http_status=200,
+            snapshot=snapshot,
+            etag=snapshot.metadata.get("etag"),
+            last_modified=snapshot.metadata.get("last_modified"),
+        )
 
     @abstractmethod
     def parse_snapshot(self, snapshot: RawSnapshot) -> list[ParsedSection]:

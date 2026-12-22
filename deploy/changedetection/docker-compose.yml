@@ -1,0 +1,65 @@
+services:
+  changedetection:
+    image: ghcr.io/dgtlmoon/changedetection.io:latest
+    container_name: tax-changedetection
+    hostname: changedetection
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PLAYWRIGHT_DRIVER_URL=ws://playwright-chrome:3000
+      - BASE_URL=http://localhost:5000
+      - HIDE_REFERER=true
+    volumes:
+      - changedetection-data:/datastore
+    depends_on:
+      - playwright-chrome
+      - tax-legal-webhook
+    networks:
+      - tax-monitor-net
+
+  playwright-chrome:
+    image: dgtlmoon/sockpuppetbrowser:latest
+    container_name: tax-playwright-chrome
+    hostname: playwright-chrome
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      - SCREEN_WIDTH=1920
+      - SCREEN_HEIGHT=1080
+      - SCREEN_DEPTH=16
+      - MAX_CONCURRENT_CHROME_PROCESSES=4
+    networks:
+      - tax-monitor-net
+
+  tax-legal-webhook:
+    build:
+      context: ../..
+      dockerfile: deploy/changedetection/Dockerfile
+    container_name: tax-legal-webhook
+    hostname: tax-legal-webhook
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:-dev-local-secret}
+    volumes:
+      - webhook-state:/data/state
+      - webhook-reports:/data/reports
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - tax-monitor-net
+
+volumes:
+  changedetection-data:
+  webhook-state:
+  webhook-reports:
+
+networks:
+  tax-monitor-net:
+    driver: bridge

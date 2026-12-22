@@ -8,6 +8,11 @@ from decimal import Decimal
 
 from tax_legal_change.ingestion.archive import SnapshotArchive
 from tax_legal_change.ingestion.de_estg_xml import _render_element_text, extract_xml_bytes
+from tax_legal_change.ingestion.tier3_early_warning import (
+    EarlyWarningAlert,
+    Tier3DispatchBlockedError,
+    enforce_tier3_awareness_only,
+)
 from tax_legal_change.models import (
     AuthorityTier,
     ChangeAction,
@@ -15,6 +20,21 @@ from tax_legal_change.models import (
     TaxRuleChangeSpec,
     VerificationSummary,
 )
+
+
+def enforce_non_tier3_dispatch_policy(obj: TaxRuleChangeSpec | EarlyWarningAlert) -> None:
+    """Layer 3 hard governance gate blocking Tier-3 early warnings from config-update dispatch."""
+    if isinstance(obj, EarlyWarningAlert):
+        raise Tier3DispatchBlockedError(
+            f"Blocked EarlyWarningAlert {obj.alert_id}: TIER_3_EARLY_WARNING is awareness-only "
+            "and can never be converted into a dispatchable TaxRuleChangeSpec or sent via A2A."
+        )
+    enforce_tier3_awareness_only(obj.authority_tier, context=f"spec_id={obj.spec_id}")
+    for change in obj.changes:
+        enforce_tier3_awareness_only(
+            change.citation.authority_tier,
+            context=f"spec_id={obj.spec_id}, parameter_key={change.parameter_key}",
+        )
 
 MIN_VALID_DATE = date(1950, 1, 1)
 MAX_VALID_DATE = date(2100, 12, 31)

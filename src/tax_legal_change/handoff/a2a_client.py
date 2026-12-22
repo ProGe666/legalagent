@@ -18,7 +18,7 @@ from tax_legal_change.handoff.a2a_models import (
     MessageSendParams,
 )
 from tax_legal_change.handoff.schema_export import SCHEMA_ID, validate_payload_against_schema
-from tax_legal_change.models import TaxRuleChangeSpec
+from tax_legal_change.models import AuthorityTier, TaxRuleChangeSpec
 
 
 class A2ACompatibilityError(RuntimeError):
@@ -78,6 +78,14 @@ class A2AConfigHandoffClient:
         require_human_approval: bool = True,
     ) -> A2ATask:
         """Discover agent, validate TaxRuleChangeSpec against JSON Schema, and send A2A message/send."""
+        if spec.authority_tier == AuthorityTier.TIER_3_EARLY_WARNING or any(
+            c.citation.authority_tier == AuthorityTier.TIER_3_EARLY_WARNING for c in spec.changes
+        ):
+            raise A2ADispatchError(
+                f"Refusing to dispatch {spec.spec_id}: TIER_3_EARLY_WARNING is awareness-only "
+                "and is strictly blocked from A2A config-update dispatch."
+            )
+
         if require_human_approval:
             if spec.verification is None or not spec.verification.passed:
                 raise A2ADispatchError(

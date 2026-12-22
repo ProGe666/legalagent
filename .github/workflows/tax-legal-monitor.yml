@@ -1,0 +1,159 @@
+name: Tax Legal Change Monitor
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      jurisdiction:
+        description: 'ISO 3166-1 alpha-2 jurisdiction code to poll (e.g., DE)'
+        required: false
+        default: 'DE'
+        type: string
+      dry_run:
+        description: 'Run poll-once without committing state or creating GitHub Issues'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install tax-legal-change-agent
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run incremental legal source poll
+        id: poll
+        env:
+          JURISDICTION: ${{ inputs.jurisdiction || 'DE' }}
+        run: |
+          tax-legal-change poll-once \
+            --jurisdiction "$JURISDICTION" \
+            --state-dir state \
+            --out-dir reports
+
+          python - << 'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          summary = json.loads(Path("reports/poll_summary.json").read_text(encoding="utf-8"))
+          changes_detected = "true" if summary.get("changes_detected") else "false"
+          change_ids = ",".join(summary.get("change_ids", []))
+          packet_paths = summary.get("review_packet_paths", [])
+          early_warnings = len(summary.get("early_warnings", []))
+
+          print(f"changes_detected={changes_detected}")
+          print(f"change_ids={change_ids}")
+          print(f"review_packet_count={len(packet_paths)}")
+          print(f"early_warnings_count={early_warnings}")
+          PY
+
+      - name: Upload monitoring reports artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tax-legal-monitor-reports-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: warn
+
+      - name: Commit updated monitor state
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          if [ -n "$(git status --porcelain state/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/
+            git commit -m "chore(monitor): update ${{ inputs.jurisdiction || 'DE' }} legal monitor state"
+            git push
+          else
+            echo "No state changes to commit."
+          fi
+
+      - name: Create HITL Review GitHub Issue on detected legal change
+        if: ${{ steps.poll.outputs.changes_detected == 'true' && inputs.dry_run != true }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = JSON.parse(fs.readFileSync('reports/poll_summary.json', 'utf8'));
+            const jurisdiction = summary.jurisdiction || 'DE';
+            const changeIds = (summary.change_ids || []).join(', ');
+            const packetPaths = summary.review_packet_paths || [];
+
+            const bodySections = [
+              `Automated tax legal change monitoring detected material changes for **${jurisdiction}**.`,
+              '',
+              `- **Change IDs**: \`${changeIds}\``,
+              `- **Polled At (UTC)**: \`${summary.polled_at}\``,
+              `- **Workflow Run**: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              '',
+              '---',
+              ''
+            ];
+
+            for (const p of packetPaths) {
+              if (fs.existsSync(p)) {
+                bodySections.push(fs.readFileSync(p, 'utf8'));
+                bodySections.push('\n---\n');
+              }
+            }
+
+            const ensureLabel = async (name, color, description) => {
+              try {
+                await github.rest.issues.getLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name
+                });
+              } catch (err) {
+                if (err.status === 404) {
+                  await github.rest.issues.createLabel({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    name,
+                    color,
+                    description
+                  });
+                }
+              }
+            };
+
+            await ensureLabel('tax-legal-change', 'd93f0b', 'Detected statutory or administrative tax legal change');
+            await ensureLabel('needs-human-approval', 'fbca04', 'Requires human tax counsel HITL sign-off prior to A2A dispatch');
+
+            const fullBody = bodySections.join('\n').slice(0, 65000);
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[${jurisdiction}] Tax Legal Change Detected: ${changeIds}`,
+              body: fullBody,
+              labels: ['tax-legal-change', 'needs-human-approval']
+            });
+
+      - name: Send optional alert webhook notification
+        if: ${{ steps.poll.outputs.changes_detected == 'true' && inputs.dry_run != true }}
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          if [ -n "$ALERT_WEBHOOK_URL" ]; then
+            curl --fail-with-body -sS -X POST "$ALERT_WEBHOOK_URL" \
+              -H "Content-Type: application/json" \
+              --data-binary @reports/poll_summary.json
+          else
+            echo "ALERT_WEBHOOK_URL secret not set; skipping optional webhook push."
+          fi

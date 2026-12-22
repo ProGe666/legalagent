@@ -12,9 +12,11 @@ from typing import Iterable, Optional
 import httpx
 
 from tax_legal_change.ingestion.base import (
+    ConditionalFetchResult,
     JurisdictionSourceAdapter,
     ParsedSection,
     RawSnapshot,
+    conditional_http_fetch,
 )
 from tax_legal_change.models import AuthorityTier
 
@@ -177,29 +179,40 @@ class _BaseBmjXmlAdapter(JurisdictionSourceAdapter):
         if target_sections is not None:
             self.target_sections = tuple(target_sections)
 
-    def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
-        headers = {
+    def _request_headers(self) -> dict[str, str]:
+        return {
             "User-Agent": "tax-legal-change-agent/0.1 (+https://www.gesetze-im-internet.de)",
             "Accept": "application/zip, application/xml, */*",
         }
-        with httpx.Client(follow_redirects=True, timeout=timeout_seconds) as client:
-            resp = client.get(self.source_url, headers=headers)
-            resp.raise_for_status()
-            content_type = resp.headers.get("content-type", "application/zip")
-            metadata = {
-                "etag": resp.headers.get("etag", ""),
-                "last_modified": resp.headers.get("last-modified", ""),
-            }
-            return RawSnapshot.from_bytes(
-                source_id=self.source_id,
-                jurisdiction=self.jurisdiction,
-                law_code=self.law_code,
-                source_url=str(resp.url),
-                authority_tier=self.authority_tier,
-                content_type=content_type,
-                raw_bytes=resp.content,
-                metadata={k: v for k, v in metadata.items() if v},
-            )
+
+    def fetch_conditional(
+        self,
+        *,
+        etag: Optional[str] = None,
+        last_modified: Optional[str] = None,
+        timeout_seconds: float = 20.0,
+        use_head_precheck: bool = True,
+        client: Optional[httpx.Client] = None,
+    ) -> ConditionalFetchResult:
+        return conditional_http_fetch(
+            source_id=self.source_id,
+            jurisdiction=self.jurisdiction,
+            law_code=self.law_code,
+            source_url=self.source_url,
+            authority_tier=self.authority_tier,
+            default_content_type="application/zip",
+            base_headers=self._request_headers(),
+            etag=etag,
+            last_modified=last_modified,
+            timeout_seconds=timeout_seconds,
+            use_head_precheck=use_head_precheck,
+            client=client,
+        )
+
+    def fetch_live(self, timeout_seconds: float = 20.0) -> RawSnapshot:
+        result = self.fetch_conditional(timeout_seconds=timeout_seconds, use_head_precheck=False)
+        assert result.snapshot is not None
+        return result.snapshot
 
     def parse_snapshot(self, snapshot: RawSnapshot) -> list[ParsedSection]:
         return parse_bmj_xml_sections(snapshot, target_sections=self.target_sections)
