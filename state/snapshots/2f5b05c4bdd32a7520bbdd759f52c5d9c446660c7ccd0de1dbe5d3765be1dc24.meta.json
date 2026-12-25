@@ -1,0 +1,14 @@
+{
+  "authority_tier": "TIER_1_STATUTE",
+  "content_type": "application/zip",
+  "fetched_at": "2026-12-25T13:16:53.086026Z",
+  "jurisdiction": "DE",
+  "law_code": "EStG",
+  "metadata": {
+    "etag": "\"499a0-6633f31c6e80a\"",
+    "last_modified": "Tue, 22 Dec 2026 20:55:29 GMT"
+  },
+  "sha256": "2f5b05c4bdd32a7520bbdd759f52c5d9c446660c7ccd0de1dbe5d3765be1dc24",
+  "source_id": "de_bmj_estg_xml",
+  "source_url": "https://www.gesetze-im-internet.de/estg/xml.zip"
+}

@@ -1,7 +1,37 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-24T13:28:39.055791Z",
+  "updated_at": "2026-12-25T13:16:55.893415Z",
   "sources": {
+    "de_bmj_estg_xml": {
+      "source_id": "de_bmj_estg_xml",
+      "jurisdiction": "DE",
+      "authority_tier": "TIER_1_STATUTE",
+      "source_url": "https://www.gesetze-im-internet.de/estg/xml.zip",
+      "etag": "\"499a0-6633f31c6e80a\"",
+      "last_modified": "Tue, 22 Dec 2026 20:55:29 GMT",
+      "last_snapshot_sha256": "2f5b05c4bdd32a7520bbdd759f52c5d9c446660c7ccd0de1dbe5d3765be1dc24",
+      "seen_item_ids": [
+        "§ 50a",
+        "§ 50c",
+        "§ 50d"
+      ],
+      "last_checked_at": "2026-12-25T13:16:50.322383Z",
+      "last_changed_at": null
+    },
+    "de_bmj_solzg_xml": {
+      "source_id": "de_bmj_solzg_xml",
+      "jurisdiction": "DE",
+      "authority_tier": "TIER_1_STATUTE",
+      "source_url": "https://www.gesetze-im-internet.de/solzg_1995/xml.zip",
+      "etag": "\"122e-65128287e8cb2\"",
+      "last_modified": "Wed, 06 May 2026 15:53:00 GMT",
+      "last_snapshot_sha256": "f01b35aaf1446253f8c026f99a2aa0f70548b82c9ca55fd67acaa829d3edad8c",
+      "seen_item_ids": [
+        "§ 4"
+      ],
+      "last_checked_at": "2026-12-25T13:16:53.105949Z",
+      "last_changed_at": null
+    },
     "de_bzst_html": {
       "source_id": "de_bzst_html",
       "jurisdiction": "DE",
@@ -9,7 +39,7 @@
       "source_url": "https://www.bzst.de/DE/Unternehmen/Abzugsteuern/Abzugsteuerentlastung/abzugsteuerentlastung_node.html",
       "etag": null,
       "last_modified": null,
-      "last_snapshot_sha256": "2b6e89fc6fc19b4615e093c7a55b4cf63193893f192fc06009983f7174060453",
+      "last_snapshot_sha256": "665a18495637656c33022a4403cfe458a9721e6da21c67ed9ebc436ef659fe09",
       "seen_item_ids": [
         "bzst-item-19",
         "bzst-item-20",
@@ -18,7 +48,7 @@
         "bzst-item-24",
         "bzst-item-25"
       ],
-      "last_checked_at": "2026-12-24T13:28:37.611076Z",
+      "last_checked_at": "2026-12-25T13:16:54.529482Z",
       "last_changed_at": null
     }
   }

@@ -1,0 +1,14 @@
+{
+  "authority_tier": "TIER_1_STATUTE",
+  "content_type": "application/zip",
+  "fetched_at": "2026-12-25T13:16:53.630573Z",
+  "jurisdiction": "DE",
+  "law_code": "SolZG 1995",
+  "metadata": {
+    "etag": "\"122e-65128287e8cb2\"",
+    "last_modified": "Wed, 06 May 2026 15:53:00 GMT"
+  },
+  "sha256": "f01b35aaf1446253f8c026f99a2aa0f70548b82c9ca55fd67acaa829d3edad8c",
+  "source_id": "de_bmj_solzg_xml",
+  "source_url": "https://www.gesetze-im-internet.de/solzg_1995/xml.zip"
+}
