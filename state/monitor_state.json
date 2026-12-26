@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-25T13:16:55.893415Z",
+  "updated_at": "2026-12-26T12:38:20.982745Z",
   "sources": {
     "de_bmj_estg_xml": {
       "source_id": "de_bmj_estg_xml",
@@ -15,7 +15,7 @@
         "§ 50c",
         "§ 50d"
       ],
-      "last_checked_at": "2026-12-25T13:16:50.322383Z",
+      "last_checked_at": "2026-12-26T12:38:17.138855Z",
       "last_changed_at": null
     },
     "de_bmj_solzg_xml": {
@@ -29,7 +29,7 @@
       "seen_item_ids": [
         "§ 4"
       ],
-      "last_checked_at": "2026-12-25T13:16:53.105949Z",
+      "last_checked_at": "2026-12-26T12:38:18.447662Z",
       "last_changed_at": null
     },
     "de_bzst_html": {
@@ -39,7 +39,7 @@
       "source_url": "https://www.bzst.de/DE/Unternehmen/Abzugsteuern/Abzugsteuerentlastung/abzugsteuerentlastung_node.html",
       "etag": null,
       "last_modified": null,
-      "last_snapshot_sha256": "665a18495637656c33022a4403cfe458a9721e6da21c67ed9ebc436ef659fe09",
+      "last_snapshot_sha256": "43a43560693e65443461e6eb6d8b56fc65cf9d41a541c4aafa2ae83464141849",
       "seen_item_ids": [
         "bzst-item-19",
         "bzst-item-20",
@@ -48,7 +48,7 @@
         "bzst-item-24",
         "bzst-item-25"
       ],
-      "last_checked_at": "2026-12-25T13:16:54.529482Z",
+      "last_checked_at": "2026-12-26T12:38:19.829134Z",
       "last_changed_at": null
     }
   }
