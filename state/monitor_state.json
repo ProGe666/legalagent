@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-30T13:51:55.695725Z",
+  "updated_at": "2026-12-31T14:03:19.787583Z",
   "sources": {
     "de_bmj_estg_xml": {
       "source_id": "de_bmj_estg_xml",
@@ -39,7 +39,7 @@
       "source_url": "https://www.bzst.de/DE/Unternehmen/Abzugsteuern/Abzugsteuerentlastung/abzugsteuerentlastung_node.html",
       "etag": null,
       "last_modified": null,
-      "last_snapshot_sha256": "dd3245f893cab719c154bf521ade2be8e5896b1e4db997489adb860ff9e7dcd1",
+      "last_snapshot_sha256": "749db88eff0a707115bea3120c1c55dc79fc531e3bbd7b69456dbd1ba9ff04f1",
       "seen_item_ids": [
         "bzst-item-19",
         "bzst-item-20",
@@ -48,7 +48,7 @@
         "bzst-item-24",
         "bzst-item-25"
       ],
-      "last_checked_at": "2026-12-30T13:51:54.458131Z",
+      "last_checked_at": "2026-12-31T14:03:18.264490Z",
       "last_changed_at": null
     }
   }
